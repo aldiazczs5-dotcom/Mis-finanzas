@@ -1,0 +1,1654 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0f172a" />
+  <link rel="manifest" href="manifest.json" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <title>Mis Finanzas</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --surface: #1e293b;
+      --surface-2: #334155;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --income: #10b981;
+      --income-bg: rgba(16, 185, 129, 0.14);
+      --expense: #f43f5e;
+      --expense-bg: rgba(244, 63, 94, 0.14);
+      --saving: #a78bfa;
+      --saving-bg: rgba(167, 139, 250, 0.15);
+      --withdraw: #fb923c;
+      --withdraw-bg: rgba(251, 146, 60, 0.15);
+      --warn: #f59e0b;
+      --warn-bg: rgba(245, 158, 11, 0.14);
+      --accent: #38bdf8;
+      --border: rgba(148, 163, 184, 0.18);
+      --radius: 16px;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding-bottom: 92px;
+    }
+
+    .app {
+      max-width: 720px;
+      margin: 0 auto;
+      padding: 16px;
+    }
+
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    header h1 {
+      margin: 0;
+      font-size: 1.35rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+
+    .month-picker {
+      background: var(--surface);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 8px 12px;
+      font-size: 0.9rem;
+      font-weight: 600;
+    }
+
+    /* Balance Card */
+    .balance-card {
+      background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 20px;
+      margin-bottom: 16px;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.25);
+    }
+
+    .balance-label {
+      font-size: 0.85rem;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+
+    .balance-amount {
+      font-size: 2.1rem;
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      margin-bottom: 14px;
+    }
+
+    .summary-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    .summary-box {
+      border-radius: 14px;
+      padding: 12px;
+      border: 1px solid var(--border);
+    }
+
+    .summary-box.income { background: var(--income-bg); }
+    .summary-box.expense { background: var(--expense-bg); }
+    .summary-box.daily {
+      background: rgba(56, 189, 248, 0.12);
+      border-color: rgba(56, 189, 248, 0.35);
+    }
+    .summary-box.saving {
+      background: var(--saving-bg);
+      border-color: rgba(167, 139, 250, 0.4);
+      margin-top: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .summary-box .label {
+      font-size: 0.76rem;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+
+    .summary-box .value {
+      font-size: 1.12rem;
+      font-weight: 700;
+    }
+
+    .summary-box .sub {
+      font-size: 0.7rem;
+      color: var(--muted);
+      margin-top: 3px;
+    }
+
+    .income .value { color: var(--income); }
+    .expense .value { color: var(--expense); }
+    .daily .value { color: var(--accent); }
+    .saving .value { color: var(--saving); }
+
+    .saving-btns {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .btn-save-now {
+      padding: 9px 12px;
+      border-radius: 10px;
+      border: none;
+      background: var(--saving);
+      color: #1e1b4b;
+      font-weight: 800;
+      font-size: 0.78rem;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .btn-withdraw-now {
+      padding: 9px 12px;
+      border-radius: 10px;
+      border: 1px solid rgba(251, 146, 60, 0.5);
+      background: var(--withdraw-bg);
+      color: var(--withdraw);
+      font-weight: 800;
+      font-size: 0.78rem;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .cycle-divider {
+      height: 1px;
+      background: var(--border);
+      margin: 12px 0;
+    }
+
+    /* Alert Banner */
+    .alert-banner {
+      display: none;
+      margin-bottom: 16px;
+      padding: 12px 14px;
+      border-radius: 14px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      border: 1px solid transparent;
+    }
+
+    .alert-banner.show { display: block; }
+    .alert-banner.warn {
+      background: var(--warn-bg);
+      color: #fde68a;
+      border-color: rgba(245, 158, 11, 0.4);
+    }
+    .alert-banner.danger {
+      background: var(--expense-bg);
+      color: #fecdd3;
+      border-color: rgba(244, 63, 94, 0.4);
+    }
+
+    /* Tabs */
+    .tabs {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 4px;
+      background: var(--surface);
+      padding: 5px;
+      border-radius: 14px;
+      margin-bottom: 16px;
+      border: 1px solid var(--border);
+    }
+
+    .tab-btn {
+      background: transparent;
+      border: none;
+      color: var(--muted);
+      padding: 10px 2px;
+      border-radius: 10px;
+      font-weight: 600;
+      font-size: 0.76rem;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .tab-btn.active {
+      background: var(--surface-2);
+      color: var(--text);
+    }
+
+    /* Views */
+    .view { display: none; }
+    .view.active { display: block; }
+
+    /* Form Card */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      margin-bottom: 16px;
+    }
+
+    .type-toggle {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .type-btn {
+      padding: 11px 6px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--muted);
+      font-weight: 700;
+      font-size: 0.88rem;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .type-btn.active.income {
+      background: var(--income-bg);
+      color: var(--income);
+      border-color: var(--income);
+    }
+
+    .type-btn.active.expense {
+      background: var(--expense-bg);
+      color: var(--expense);
+      border-color: var(--expense);
+    }
+
+    .type-btn.active.saving {
+      background: var(--saving-bg);
+      color: var(--saving);
+      border-color: var(--saving);
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 12px;
+    }
+
+    @media (min-width: 560px) {
+      .form-grid.two-col {
+        grid-template-columns: 1fr 1fr;
+      }
+    }
+
+    label {
+      display: block;
+      font-size: 0.8rem;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+
+    input, select {
+      width: 100%;
+      padding: 12px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      font-size: 1rem;
+    }
+
+    .checkbox-row {
+      display: none;
+      align-items: center;
+      gap: 10px;
+      margin-top: 12px;
+      padding: 10px 12px;
+      border-radius: 12px;
+      background: rgba(16, 185, 129, 0.1);
+      border: 1px solid rgba(16, 185, 129, 0.3);
+      font-size: 0.86rem;
+      color: #d1fae5;
+      cursor: pointer;
+    }
+
+    .checkbox-row.show {
+      display: flex;
+    }
+
+    .checkbox-row input[type="checkbox"] {
+      width: 18px;
+      height: 18px;
+      accent-color: var(--income);
+      margin: 0;
+      flex-shrink: 0;
+    }
+
+    .btn-primary {
+      width: 100%;
+      margin-top: 14px;
+      padding: 14px;
+      border-radius: 12px;
+      border: none;
+      background: var(--accent);
+      color: #082f49;
+      font-weight: 800;
+      font-size: 1rem;
+      cursor: pointer;
+    }
+
+    /* Filter Chips */
+    .filters {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 10px;
+      overflow-x: auto;
+      padding-bottom: 2px;
+    }
+
+    .chip {
+      padding: 7px 13px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--muted);
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .chip.active {
+      background: var(--accent);
+      color: #082f49;
+      border-color: var(--accent);
+    }
+
+    .chip.method.active {
+      background: var(--surface-2);
+      color: var(--text);
+      border-color: var(--accent);
+    }
+
+    /* Transaction & Fixed List */
+    .tx-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .tx-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px 14px;
+    }
+
+    .tx-info {
+      min-width: 0;
+      flex: 1;
+    }
+
+    .tx-title {
+      font-weight: 600;
+      font-size: 0.96rem;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .tx-meta {
+      font-size: 0.78rem;
+      color: var(--muted);
+      margin-top: 3px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .method-pill {
+      display: inline-block;
+      padding: 1px 7px;
+      border-radius: 999px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      color: var(--text);
+      font-size: 0.72rem;
+      font-weight: 600;
+    }
+
+    .cycle-pill {
+      display: inline-block;
+      padding: 1px 7px;
+      border-radius: 999px;
+      background: var(--income-bg);
+      border: 1px solid rgba(16, 185, 129, 0.35);
+      color: var(--income);
+      font-size: 0.7rem;
+      font-weight: 700;
+    }
+
+    .tx-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .tx-amount {
+      font-weight: 700;
+      font-size: 1rem;
+      white-space: nowrap;
+    }
+
+    .tx-amount.income { color: var(--income); }
+    .tx-amount.expense { color: var(--expense); }
+    .tx-amount.saving { color: var(--saving); }
+    .tx-amount.saving_withdraw { color: var(--withdraw); }
+
+    .btn-del {
+      background: transparent;
+      border: none;
+      color: var(--muted);
+      font-size: 1.05rem;
+      cursor: pointer;
+      padding: 4px 6px;
+    }
+
+    .btn-quick-add {
+      padding: 8px 12px;
+      border-radius: 10px;
+      border: none;
+      background: var(--accent);
+      color: #082f49;
+      font-weight: 700;
+      font-size: 0.8rem;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .btn-quick-add.done {
+      background: var(--income-bg);
+      color: var(--income);
+      border: 1px solid rgba(16, 185, 129, 0.35);
+    }
+
+    .recurring-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .recurring-total {
+      font-size: 0.84rem;
+      color: var(--muted);
+    }
+
+    /* Category & Budget Bars */
+    .cat-row {
+      margin-bottom: 14px;
+    }
+
+    .cat-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.88rem;
+      margin-bottom: 6px;
+    }
+
+    .bar-bg {
+      width: 100%;
+      height: 10px;
+      background: var(--bg);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .bar-fill {
+      height: 100%;
+      border-radius: 999px;
+      transition: width 0.25s ease;
+    }
+
+    /* Savings History Table */
+    .sav-history-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 0;
+      border-bottom: 1px solid var(--border);
+    }
+    .sav-history-item:last-child {
+      border-bottom: none;
+      padding-bottom: 0;
+    }
+    .sav-month-name {
+      font-weight: 700;
+      font-size: 0.92rem;
+      text-transform: capitalize;
+    }
+    .sav-month-detail {
+      font-size: 0.76rem;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+    .sav-month-net {
+      font-weight: 800;
+      font-size: 0.96rem;
+      white-space: nowrap;
+    }
+    .sav-month-net.pos { color: var(--saving); }
+    .sav-month-net.neg { color: var(--withdraw); }
+
+    .budget-item {
+      padding: 12px 0;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .budget-item:last-child {
+      border-bottom: none;
+      padding-bottom: 0;
+    }
+
+    .budget-input-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 8px;
+    }
+
+    .budget-name {
+      font-weight: 600;
+      font-size: 0.94rem;
+    }
+
+    .budget-limit-wrap {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      width: 140px;
+    }
+
+    .budget-limit-wrap input {
+      padding: 8px 10px;
+      font-size: 0.92rem;
+      text-align: right;
+    }
+
+    .budget-status {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.8rem;
+      color: var(--muted);
+      margin-top: 6px;
+    }
+
+    .badge {
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      font-weight: 700;
+    }
+
+    .badge.ok { background: var(--income-bg); color: var(--income); }
+    .badge.warn { background: var(--warn-bg); color: #fcd34d; }
+    .badge.danger { background: var(--expense-bg); color: #fda4af; }
+
+    /* Backup Buttons */
+    .backup-actions {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 10px;
+    }
+
+    .btn-secondary {
+      width: 100%;
+      padding: 12px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      font-weight: 600;
+      font-size: 0.92rem;
+      cursor: pointer;
+      text-align: center;
+    }
+
+    .btn-danger {
+      background: rgba(244, 63, 94, 0.16);
+      color: #fda4af;
+      border-color: rgba(244, 63, 94, 0.35);
+    }
+
+    .empty {
+      text-align: center;
+      color: var(--muted);
+      padding: 24px 16px;
+      font-size: 0.9rem;
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #0f172a;
+      color: var(--text);
+      border: 1px solid var(--accent);
+      padding: 10px 18px;
+      border-radius: 999px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease;
+      z-index: 100;
+      white-space: nowrap;
+    }
+
+    .toast.show { opacity: 1; }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <h1>💰 Mis Finanzas</h1>
+      <input type="month" id="monthFilter" class="month-picker" />
+    </header>
+
+    <section class="balance-card">
+      <div class="balance-label">Balance del mes</div>
+      <div class="balance-amount" id="balanceTotal">$0.00</div>
+      <div class="summary-row">
+        <div class="summary-box income">
+          <div class="label">Ingresos</div>
+          <div class="value" id="incomeTotal">+$0.00</div>
+        </div>
+        <div class="summary-box expense">
+          <div class="label">Egresos</div>
+          <div class="value" id="expenseTotal">-$0.00</div>
+        </div>
+      </div>
+
+      <div class="cycle-divider"></div>
+
+      <div class="summary-row">
+        <div class="summary-box daily">
+          <div class="label">Disponible real</div>
+          <div class="value" id="availableReal">$0.00</div>
+          <div class="sub" id="pendingFixedHint">Sin fijos pendientes</div>
+        </div>
+        <div class="summary-box daily">
+          <div class="label">Puedes gastar / día</div>
+          <div class="value" id="dailyAllowance">$0.00</div>
+          <div class="sub" id="daysLeftHint">Días restantes: —</div>
+        </div>
+      </div>
+
+      <div class="summary-box saving">
+        <div>
+          <div class="label">🐷 Ahorro acumulado</div>
+          <div class="value" id="totalSavings">$0.00</div>
+          <div class="sub" id="monthSavingsHint">Ahorrado este mes: $0.00</div>
+        </div>
+        <div class="saving-btns">
+          <button type="button" class="btn-save-now" onclick="quickSaveBalance()">+ Ahorrar</button>
+          <button type="button" class="btn-withdraw-now" onclick="quickWithdrawSavings()">− Retirar</button>
+        </div>
+      </div>
+    </section>
+
+    <div id="alertBanner" class="alert-banner"></div>
+
+    <nav class="tabs">
+      <button class="tab-btn active" data-tab="movs">Movs</button>
+      <button class="tab-btn" data-tab="fijos">Fijos</button>
+      <button class="tab-btn" data-tab="presupuestos">Límites</button>
+      <button class="tab-btn" data-tab="resumen">Resumen</button>
+      <button class="tab-btn" data-tab="respaldo">Respaldo</button>
+    </nav>
+
+    <!-- TAB 1: MOVIMIENTOS -->
+    <section id="view-movs" class="view active">
+      <div class="card">
+        <div class="type-toggle">
+          <button type="button" class="type-btn active expense" id="btnExpense" onclick="setType('expense')">− Egreso</button>
+          <button type="button" class="type-btn income" id="btnIncome" onclick="setType('income')">+ Ingreso</button>
+          <button type="button" class="type-btn saving" id="btnSaving" onclick="setType('saving')">🐷 Ahorro</button>
+        </div>
+
+        <form id="txForm">
+          <div class="form-grid two-col">
+            <div>
+              <label for="amount">Monto (USD)</label>
+              <input type="number" id="amount" step="0.01" min="0.01" placeholder="0.00" required />
+            </div>
+            <div>
+              <label for="date">Fecha</label>
+              <input type="date" id="date" required />
+            </div>
+          </div>
+
+          <div class="form-grid two-col" style="margin-top: 12px;">
+            <div>
+              <label for="category">Categoría</label>
+              <select id="category"></select>
+            </div>
+            <div>
+              <label for="paymentMethod">Método de pago</label>
+              <select id="paymentMethod">
+                <option value="Efectivo">💵 Efectivo</option>
+                <option value="Tarjeta">💳 Tarjeta</option>
+                <option value="Transferencia">🏦 Transferencia</option>
+              </select>
+            </div>
+          </div>
+
+          <div style="margin-top: 12px;">
+            <label for="note">Descripción (opcional)</label>
+            <input type="text" id="note" placeholder="Ej. Supermercado, Ahorro fin de mes..." />
+          </div>
+
+          <label class="checkbox-row" id="nextMonthWrap" for="applyNextMonth">
+            <input type="checkbox" id="applyNextMonth" />
+            <span>📅 <strong>Asignar al mes siguiente</strong> (sueldo de fin de mes para cubrir el próximo mes)</span>
+          </label>
+
+          <button type="submit" class="btn-primary" id="submitBtn">Guardar egreso</button>
+        </form>
+      </div>
+
+      <!-- Filtros por tipo -->
+      <div class="filters">
+        <button class="chip active" data-filter="all" onclick="setFilter('all')">Todos</button>
+        <button class="chip" data-filter="income" onclick="setFilter('income')">Solo Ingresos</button>
+        <button class="chip" data-filter="expense" onclick="setFilter('expense')">Solo Egresos</button>
+        <button class="chip" data-filter="saving" onclick="setFilter('saving')">🐷 Ahorros</button>
+      </div>
+
+      <!-- Filtros por método de pago -->
+      <div class="filters">
+        <button class="chip method active" data-mfilter="all" onclick="setMethodFilter('all')">Todos los métodos</button>
+        <button class="chip method" data-mfilter="Efectivo" onclick="setMethodFilter('Efectivo')">💵 Efectivo</button>
+        <button class="chip method" data-mfilter="Tarjeta" onclick="setMethodFilter('Tarjeta')">💳 Tarjeta</button>
+        <button class="chip method" data-mfilter="Transferencia" onclick="setMethodFilter('Transferencia')">🏦 Transferencia</button>
+      </div>
+
+      <div id="txList" class="tx-list"></div>
+    </section>
+
+    <!-- TAB 2: GASTOS FIJOS -->
+    <section id="view-fijos" class="view">
+      <div class="card">
+        <h3 style="margin-top:0; font-size:1rem;">Nuevo gasto fijo o pago de tarjeta</h3>
+        <form id="recForm">
+          <div class="form-grid two-col">
+            <div>
+              <label for="recName">Nombre / Descripción</label>
+              <input type="text" id="recName" placeholder="Ej. Pago tarjeta, Alícuota, Luz..." required />
+            </div>
+            <div>
+              <label for="recAmount">Monto mensual (USD)</label>
+              <input type="number" id="recAmount" step="0.01" min="0.01" placeholder="0.00" required />
+            </div>
+          </div>
+
+          <div class="form-grid two-col" style="margin-top: 12px;">
+            <div>
+              <label for="recCategory">Categoría</label>
+              <select id="recCategory"></select>
+            </div>
+            <div>
+              <label for="recMethod">Método de pago</label>
+              <select id="recMethod">
+                <option value="Efectivo">💵 Efectivo</option>
+                <option value="Tarjeta">💳 Tarjeta</option>
+                <option value="Transferencia" selected>🏦 Transferencia</option>
+              </select>
+            </div>
+          </div>
+
+          <div style="margin-top: 12px;">
+            <label for="recDay">Día sugerido del mes (1–31)</label>
+            <input type="number" id="recDay" min="1" max="31" placeholder="Ej. 1" />
+          </div>
+
+          <button type="submit" class="btn-primary">Guardar gasto fijo</button>
+        </form>
+      </div>
+
+      <div class="card">
+        <div class="recurring-header">
+          <div>
+            <h3 style="margin:0; font-size:1rem;">Tus gastos fijos y tarjetas</h3>
+            <div class="recurring-total" id="recTotalText">Total mensual: $0.00</div>
+          </div>
+          <button class="btn-quick-add" id="btnAddAllRec" onclick="addAllPendingRecurring()">+ Todos pendientes</button>
+        </div>
+        <div id="recList" class="tx-list"></div>
+      </div>
+    </section>
+
+    <!-- TAB 3: PRESUPUESTOS -->
+    <section id="view-presupuestos" class="view">
+      <div class="card">
+        <h3 style="margin-top:0; font-size:1rem;">Presupuestos mensuales</h3>
+        <p style="font-size:0.84rem; color:var(--muted); margin-top:0;">
+          Define un límite mensual por categoría de gasto (deja en 0 o vacío si no deseas límite). Verás una alerta al llegar al <strong>75%</strong> y al <strong>100%</strong>.
+        </p>
+        <div id="budgetList"></div>
+      </div>
+    </section>
+
+    <!-- TAB 4: RESUMEN -->
+    <section id="view-resumen" class="view">
+      <div class="card">
+        <h3 style="margin-top:0; font-size:1rem;">🐷 Historial de ahorros por mes</h3>
+        <div id="savingsHistory"></div>
+      </div>
+      <div class="card">
+        <h3 style="margin-top:0; font-size:1rem;">Egresos por método de pago</h3>
+        <div id="methodBreakdown"></div>
+      </div>
+      <div class="card">
+        <h3 style="margin-top:0; font-size:1rem;">Egresos por categoría</h3>
+        <div id="expenseBreakdown"></div>
+      </div>
+      <div class="card">
+        <h3 style="margin-top:0; font-size:1rem;">Ingresos por categoría</h3>
+        <div id="incomeBreakdown"></div>
+      </div>
+    </section>
+
+    <!-- TAB 5: RESPALDO -->
+    <section id="view-respaldo" class="view">
+      <div class="card">
+        <h3 style="margin-top:0; font-size:1rem;">Copia de seguridad</h3>
+        <p style="font-size:0.86rem; color:var(--muted); margin-top:0;">
+          Tus movimientos, ahorros acumulados, retiros, gastos fijos y presupuestos se guardan localmente en este dispositivo. Exporta un respaldo cuando cambies de teléfono o quieras abrirlos en Excel.
+        </p>
+        <div class="backup-actions">
+          <button class="btn-secondary" onclick="exportJSON()">⬇️ Exportar respaldo (.json)</button>
+          <label class="btn-secondary" style="margin:0; cursor:pointer;">
+            ⬆️ Importar respaldo (.json)
+            <input type="file" accept=".json" style="display:none;" onchange="importJSON(event)" />
+          </label>
+          <button class="btn-secondary" onclick="exportCSV()">📊 Exportar a Excel (.csv)</button>
+          <button class="btn-secondary btn-danger" onclick="clearAll()">🗑️ Borrar todos los datos</button>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+  <script>
+    const STORAGE_KEY = 'mis_finanzas_v1';
+    const BUDGETS_KEY = 'mis_finanzas_budgets_v1';
+    const RECURRING_KEY = 'mis_finanzas_recurring_v1';
+    const CATEGORIES = {
+      expense: ['Pago de tarjetas / Deudas', 'Alimentación', 'Transporte', 'Hogar y Servicios', 'Salud', 'Ocio', 'Educación', 'Mascotas', 'Otros'],
+      income: ['Salario / Honorarios', 'Negocio / Ventas', 'Inversiones', 'Reembolso', 'Otros'],
+      saving: ['Fondo de emergencia', 'Meta personal', 'Viajes', 'Ahorro mensual', 'Otros']
+    };
+    const METHOD_ICONS = {
+      'Efectivo': '💵',
+      'Tarjeta': '💳',
+      'Transferencia': '🏦'
+    };
+
+    let transactions = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+    let budgets = JSON.parse(localStorage.getItem(BUDGETS_KEY) || '{}');
+    let recurring = JSON.parse(localStorage.getItem(RECURRING_KEY) || '[]');
+    let currentType = 'expense';
+    let currentFilter = 'all';
+    let currentMethodFilter = 'all';
+
+    // Init dates
+    const now = new Date();
+    const yyyy = now.getFullYear();
+    const mm = String(now.getMonth() + 1).padStart(2, '0');
+    const dd = String(now.getDate()).padStart(2, '0');
+    document.getElementById('monthFilter').value = `${yyyy}-${mm}`;
+    document.getElementById('date').value = `${yyyy}-${mm}-${dd}`;
+
+    // Init recurring category dropdown
+    document.getElementById('recCategory').innerHTML =
+      CATEGORIES.expense.map(c => `<option value="${c}">${c}</option>`).join('');
+
+    // Tabs
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+        document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+        btn.classList.add('active');
+        document.getElementById(`view-${btn.dataset.tab}`).classList.add('active');
+      });
+    });
+
+    document.getElementById('monthFilter').addEventListener('change', render);
+
+    function getNextMonthStr(dateStr) {
+      const [y, m] = dateStr.split('-').map(Number);
+      const next = new Date(y, m, 1);
+      return `${next.getFullYear()}-${String(next.getMonth() + 1).padStart(2, '0')}`;
+    }
+
+    function getEffectiveMonth(t) {
+      return t.budgetMonth || t.date.slice(0, 7);
+    }
+
+    function formatMonthLabel(monthStr) {
+      const [y, m] = monthStr.split('-').map(Number);
+      const d = new Date(y, m - 1, 1);
+      return d.toLocaleDateString('es-EC', { month: 'long', year: 'numeric' });
+    }
+
+    function setType(type) {
+      currentType = type;
+      document.getElementById('btnExpense').classList.toggle('active', type === 'expense');
+      document.getElementById('btnIncome').classList.toggle('active', type === 'income');
+      document.getElementById('btnSaving').classList.toggle('active', type === 'saving');
+      const submitLabels = {
+        expense: 'Guardar egreso',
+        income: 'Guardar ingreso',
+        saving: 'Guardar en ahorros'
+      };
+      document.getElementById('submitBtn').textContent = submitLabels[type];
+      document.getElementById('nextMonthWrap').classList.toggle('show', type === 'income');
+      const select = document.getElementById('category');
+      select.innerHTML = CATEGORIES[type].map(c => `<option value="${c}">${c}</option>`).join('');
+    }
+
+    function quickSaveBalance() {
+      const month = document.getElementById('monthFilter').value;
+      const monthTx = transactions.filter(t => getEffectiveMonth(t) === month);
+      const sumInc = monthTx.filter(t => t.type === 'income').reduce((s, t) => s + t.amount, 0);
+      const sumExp = monthTx.filter(t => t.type === 'expense').reduce((s, t) => s + t.amount, 0);
+      const sumSav = monthTx.filter(t => t.type === 'saving').reduce((s, t) => s + t.amount, 0);
+      const sumWdr = monthTx.filter(t => t.type === 'saving_withdraw').reduce((s, t) => s + t.amount, 0);
+      const available = sumInc + sumWdr - sumExp - sumSav;
+
+      const suggested = available > 0 ? available.toFixed(2) : '';
+      const input = prompt('¿Cuánto quieres pasar a tus ahorros este mes? (USD)', suggested);
+      if (input === null) return;
+      const amount = parseFloat(input);
+      if (!amount || amount <= 0) {
+        alert('Ingresa un monto válido mayor a 0.');
+        return;
+      }
+
+      const todayStr = `${yyyy}-${mm}-${dd}`;
+      const dateToUse = todayStr.startsWith(month) ? todayStr : `${month}-01`;
+
+      transactions.unshift({
+        id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+        type: 'saving',
+        amount,
+        date: dateToUse,
+        category: 'Ahorro mensual',
+        paymentMethod: 'Transferencia',
+        note: 'Ahorro del mes'
+      });
+
+      save();
+      showToast(`Guardado ${fmt(amount)} en ahorros`);
+      render();
+    }
+
+    function quickWithdrawSavings() {
+      const month = document.getElementById('monthFilter').value;
+      const totalAccum = getAccumulatedSavings(month);
+      if (totalAccum <= 0) {
+        alert('No tienes ahorros acumulados disponibles para retirar.');
+        return;
+      }
+      const input = prompt(`¿Cuánto deseas retirar de tus ahorros? (Disponible: ${fmt(totalAccum)})`, '');
+      if (input === null) return;
+      const amount = parseFloat(input);
+      if (!amount || amount <= 0) {
+        alert('Ingresa un monto válido mayor a 0.');
+        return;
+      }
+      if (amount > totalAccum) {
+        alert(`No puedes retirar más de lo que tienes ahorrado (${fmt(totalAccum)}).`);
+        return;
+      }
+      const note = prompt('Motivo del retiro (opcional):', 'Retiro de ahorros') || 'Retiro de ahorros';
+
+      const todayStr = `${yyyy}-${mm}-${dd}`;
+      const dateToUse = todayStr.startsWith(month) ? todayStr : `${month}-01`;
+
+      transactions.unshift({
+        id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+        type: 'saving_withdraw',
+        amount,
+        date: dateToUse,
+        category: 'Retiro de ahorros',
+        paymentMethod: 'Transferencia',
+        note: note.trim()
+      });
+
+      save();
+      showToast(`Retirado ${fmt(amount)} de ahorros`);
+      render();
+    }
+
+    function getAccumulatedSavings(upToMonth) {
+      return transactions
+        .filter(t => getEffectiveMonth(t) <= upToMonth)
+        .reduce((s, t) => {
+          if (t.type === 'saving') return s + t.amount;
+          if (t.type === 'saving_withdraw') return s - t.amount;
+          return s;
+        }, 0);
+    }
+
+    function setFilter(filter) {
+      currentFilter = filter;
+      document.querySelectorAll('.chip[data-filter]').forEach(c => {
+        c.classList.toggle('active', c.dataset.filter === filter);
+      });
+      render();
+    }
+
+    function setMethodFilter(method) {
+      currentMethodFilter = method;
+      document.querySelectorAll('.chip[data-mfilter]').forEach(c => {
+        c.classList.toggle('active', c.dataset.mfilter === method);
+      });
+      render();
+    }
+
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.classList.add('show');
+      setTimeout(() => t.classList.remove('show'), 2200);
+    }
+
+    function save() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(transactions));
+    }
+
+    function saveBudgets() {
+      localStorage.setItem(BUDGETS_KEY, JSON.stringify(budgets));
+    }
+
+    function saveRecurring() {
+      localStorage.setItem(RECURRING_KEY, JSON.stringify(recurring));
+    }
+
+    function fmt(num) {
+      return '$' + Number(num).toLocaleString('es-EC', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    }
+
+    function formatMethod(m) {
+      if (!m) return 'No especificado';
+      return `${METHOD_ICONS[m] || ''} ${m}`.trim();
+    }
+
+    // Add normal transaction
+    document.getElementById('txForm').addEventListener('submit', e => {
+      e.preventDefault();
+      const amount = parseFloat(document.getElementById('amount').value);
+      const date = document.getElementById('date').value;
+      const category = document.getElementById('category').value;
+      const paymentMethod = document.getElementById('paymentMethod').value;
+      const note = document.getElementById('note').value.trim();
+      const applyNext = currentType === 'income' && document.getElementById('applyNextMonth').checked;
+
+      if (!amount || amount <= 0 || !date) return;
+
+      const tx = {
+        id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+        type: currentType,
+        amount,
+        date,
+        category,
+        paymentMethod,
+        note
+      };
+
+      if (applyNext) {
+        tx.budgetMonth = getNextMonthStr(date);
+      }
+
+      transactions.unshift(tx);
+
+      save();
+      document.getElementById('amount').value = '';
+      document.getElementById('note').value = '';
+      document.getElementById('applyNextMonth').checked = false;
+      const toastMsg = applyNext
+        ? `Ingreso asignado a ${tx.budgetMonth}`
+        : (currentType === 'expense' ? 'Egreso guardado' : (currentType === 'saving' ? 'Ahorro guardado' : 'Ingreso guardado'));
+      showToast(toastMsg);
+      render();
+    });
+
+    // Add recurring template
+    document.getElementById('recForm').addEventListener('submit', e => {
+      e.preventDefault();
+      const name = document.getElementById('recName').value.trim();
+      const amount = parseFloat(document.getElementById('recAmount').value);
+      const category = document.getElementById('recCategory').value;
+      const paymentMethod = document.getElementById('recMethod').value;
+      const dayVal = parseInt(document.getElementById('recDay').value, 10);
+      const day = (!isNaN(dayVal) && dayVal >= 1 && dayVal <= 31) ? dayVal : null;
+
+      if (!name || !amount || amount <= 0) return;
+
+      recurring.push({
+        id: 'rec_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5),
+        name,
+        amount,
+        category,
+        paymentMethod,
+        day
+      });
+
+      saveRecurring();
+      document.getElementById('recName').value = '';
+      document.getElementById('recAmount').value = '';
+      document.getElementById('recDay').value = '';
+      showToast('Gasto fijo guardado');
+      render();
+    });
+
+    function getDateForMonth(monthStr, day) {
+      const [y, m] = monthStr.split('-').map(Number);
+      const maxDay = new Date(y, m, 0).getDate();
+      const safeDay = day ? Math.min(day, maxDay) : Math.min(new Date().getDate(), maxDay);
+      return `${monthStr}-${String(safeDay).padStart(2, '0')}`;
+    }
+
+    function isRecurringAddedThisMonth(recId, monthStr) {
+      return transactions.some(t => t.recId === recId && getEffectiveMonth(t) === monthStr);
+    }
+
+    function addRecurringToMonth(recId) {
+      const item = recurring.find(r => r.id === recId);
+      if (!item) return;
+      const monthStr = document.getElementById('monthFilter').value;
+      if (isRecurringAddedThisMonth(recId, monthStr)) {
+        if (!confirm(`"${item.name}" ya está registrado en este mes. ¿Deseas agregarlo de nuevo?`)) return;
+      }
+
+      transactions.unshift({
+        id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+        type: 'expense',
+        amount: item.amount,
+        date: getDateForMonth(monthStr, item.day),
+        category: item.category,
+        paymentMethod: item.paymentMethod || 'Transferencia',
+        note: item.name,
+        recId: item.id
+      });
+
+      save();
+      showToast(`Agregado: ${item.name}`);
+      render();
+    }
+
+    function addAllPendingRecurring() {
+      const monthStr = document.getElementById('monthFilter').value;
+      let count = 0;
+      recurring.forEach(item => {
+        if (!isRecurringAddedThisMonth(item.id, monthStr)) {
+          transactions.unshift({
+            id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6) + count,
+            type: 'expense',
+            amount: item.amount,
+            date: getDateForMonth(monthStr, item.day),
+            category: item.category,
+            paymentMethod: item.paymentMethod || 'Transferencia',
+            note: item.name,
+            recId: item.id
+          });
+          count++;
+        }
+      });
+      if (count === 0) {
+        showToast('Todos ya están registrados');
+        return;
+      }
+      save();
+      showToast(`Se agregaron ${count} gastos fijos`);
+      render();
+    }
+
+    function deleteRecurring(id) {
+      if (!confirm('¿Eliminar este gasto fijo de la lista? (Los movimientos ya agregados se conservan).')) return;
+      recurring = recurring.filter(r => r.id !== id);
+      saveRecurring();
+      render();
+    }
+
+    function deleteTx(id) {
+      if (!confirm('¿Eliminar este movimiento?')) return;
+      transactions = transactions.filter(t => t.id !== id);
+      save();
+      render();
+    }
+
+    function updateBudget(cat, val) {
+      const num = parseFloat(val);
+      if (!num || num <= 0) {
+        delete budgets[cat];
+      } else {
+        budgets[cat] = num;
+      }
+      saveBudgets();
+      render();
+    }
+
+    function getDaysRemaining(monthStr) {
+      const [y, m] = monthStr.split('-').map(Number);
+      const totalDays = new Date(y, m, 0).getDate();
+      const today = new Date();
+      const currentMonthStr = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}`;
+      if (monthStr === currentMonthStr) {
+        return Math.max(1, totalDays - today.getDate() + 1);
+      }
+      return totalDays;
+    }
+
+    function renderSavingsHistory() {
+      const el = document.getElementById('savingsHistory');
+      const map = {};
+      transactions.forEach(t => {
+        if (t.type !== 'saving' && t.type !== 'saving_withdraw') return;
+        const m = getEffectiveMonth(t);
+        if (!map[m]) map[m] = { saved: 0, withdrawn: 0 };
+        if (t.type === 'saving') map[m].saved += t.amount;
+        if (t.type === 'saving_withdraw') map[m].withdrawn += t.amount;
+      });
+
+      const months = Object.keys(map).sort((a, b) => b.localeCompare(a));
+      if (months.length === 0) {
+        el.innerHTML = '<div class="empty">Aún no tienes ahorros ni retiros registrados.</div>';
+        return;
+      }
+
+      el.innerHTML = months.map(m => {
+        const saved = map[m].saved;
+        const withdrawn = map[m].withdrawn;
+        const net = saved - withdrawn;
+        const netClass = net >= 0 ? 'pos' : 'neg';
+        const netPrefix = net >= 0 ? '+' : '-';
+        return `
+          <div class="sav-history-item">
+            <div>
+              <div class="sav-month-name">${formatMonthLabel(m)}</div>
+              <div class="sav-month-detail">
+                Ahorrado: ${fmt(saved)}${withdrawn > 0 ? ` · Retirado: -${fmt(withdrawn)}` : ''}
+              </div>
+            </div>
+            <div class="sav-month-net ${netClass}">${netPrefix}${fmt(Math.abs(net))}</div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderRecurring(monthStr) {
+      const listEl = document.getElementById('recList');
+      const total = recurring.reduce((s, r) => s + r.amount, 0);
+      document.getElementById('recTotalText').textContent = `Total mensual: ${fmt(total)}`;
+
+      const addAllBtn = document.getElementById('btnAddAllRec');
+      const pendingCount = recurring.filter(r => !isRecurringAddedThisMonth(r.id, monthStr)).length;
+      addAllBtn.style.display = recurring.length > 0 && pendingCount > 0 ? 'inline-block' : 'none';
+
+      if (recurring.length === 0) {
+        listEl.innerHTML = '<div class="empty">Aún no tienes gastos fijos ni pagos de tarjeta configurados.</div>';
+        return;
+      }
+
+      listEl.innerHTML = recurring.map(r => {
+        const added = isRecurringAddedThisMonth(r.id, monthStr);
+        const dayText = r.day ? ` · Día ${r.day}` : '';
+        return `
+          <div class="tx-item">
+            <div class="tx-info">
+              <div class="tx-title">${r.name}</div>
+              <div class="tx-meta">
+                <span>${r.category}${dayText} · ${fmt(r.amount)}</span>
+                <span class="method-pill">${formatMethod(r.paymentMethod || 'Transferencia')}</span>
+              </div>
+            </div>
+            <div class="tx-right">
+              <button class="btn-quick-add ${added ? 'done' : ''}" onclick="addRecurringToMonth('${r.id}')">
+                ${added ? '✓ Agregado' : '+ Agregar'}
+              </button>
+              <button class="btn-del" onclick="deleteRecurring('${r.id}')" title="Eliminar">✕</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderBudgets(expenses) {
+      const spentMap = {};
+      expenses.forEach(t => { spentMap[t.category] = (spentMap[t.category] || 0) + t.amount; });
+
+      const exceeded = [];
+      const nearing = [];
+
+      const html = CATEGORIES.expense.map(cat => {
+        const spent = spentMap[cat] || 0;
+        const limit = budgets[cat] || 0;
+        let pct = limit > 0 ? Math.round((spent / limit) * 100) : 0;
+        let barWidth = Math.min(pct, 100);
+
+        let barColor = 'var(--income)';
+        let badgeHtml = '';
+
+        if (limit > 0) {
+          if (pct >= 100) {
+            barColor = 'var(--expense)';
+            badgeHtml = `<span class="badge danger">Límite superado (${pct}%)</span>`;
+            exceeded.push(cat);
+          } else if (pct >= 75) {
+            barColor = 'var(--warn)';
+            badgeHtml = `<span class="badge warn">Cerca del límite (${pct}%)</span>`;
+            nearing.push(cat);
+          } else {
+            badgeHtml = `<span class="badge ok">${pct}% usado</span>`;
+          }
+        }
+
+        return `
+          <div class="budget-item">
+            <div class="budget-input-row">
+              <div class="budget-name">${cat}</div>
+              <div class="budget-limit-wrap">
+                <span style="color:var(--muted); font-size:0.85rem;">$</span>
+                <input type="number" step="1" min="0" placeholder="Sin límite"
+                  value="${limit > 0 ? limit : ''}"
+                  onchange="updateBudget('${cat}', this.value)" />
+              </div>
+            </div>
+            ${limit > 0 ? `
+              <div class="bar-bg">
+                <div class="bar-fill" style="width:${barWidth}%; background:${barColor};"></div>
+              </div>
+              <div class="budget-status">
+                <span>Gastado: <strong>${fmt(spent)}</strong> de ${fmt(limit)}</span>
+                ${badgeHtml}
+              </div>
+            ` : `
+              <div class="budget-status">
+                <span>Gastado este mes: <strong>${fmt(spent)}</strong></span>
+                <span style="color:var(--muted);">Sin límite definido</span>
+              </div>
+            `}
+          </div>
+        `;
+      }).join('');
+
+      document.getElementById('budgetList').innerHTML = html;
+
+      // Alert banner
+      const banner = document.getElementById('alertBanner');
+      banner.className = 'alert-banner';
+      if (exceeded.length > 0) {
+        banner.textContent = `🚨 Presupuesto superado en: ${exceeded.join(', ')}.`;
+        banner.classList.add('show', 'danger');
+      } else if (nearing.length > 0) {
+        banner.textContent = `⚠️ Cerca del límite mensual en: ${nearing.join(', ')}.`;
+        banner.classList.add('show', 'warn');
+      }
+    }
+
+    function renderBreakdown(containerId, items, color, keyFn) {
+      const el = document.getElementById(containerId);
+      const total = items.reduce((s, t) => s + t.amount, 0);
+      if (total === 0) {
+        el.innerHTML = '<div class="empty">Sin movimientos en este mes.</div>';
+        return;
+      }
+      const map = {};
+      items.forEach(t => {
+        const k = keyFn(t);
+        map[k] = (map[k] || 0) + t.amount;
+      });
+      const sorted = Object.entries(map).sort((a, b) => b[1] - a[1]);
+      el.innerHTML = sorted.map(([label, val]) => {
+        const pct = Math.round((val / total) * 100);
+        return `
+          <div class="cat-row">
+            <div class="cat-header">
+              <span>${label}</span>
+              <span><strong>${fmt(val)}</strong> (${pct}%)</span>
+            </div>
+            <div class="bar-bg">
+              <div class="bar-fill" style="width:${pct}%; background:${color};"></div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function render() {
+      const month = document.getElementById('monthFilter').value;
+      const monthTx = transactions.filter(t => getEffectiveMonth(t) === month);
+
+      const incomes = monthTx.filter(t => t.type === 'income');
+      const expenses = monthTx.filter(t => t.type === 'expense');
+      const savingsMonth = monthTx.filter(t => t.type === 'saving');
+      const withdrawsMonth = monthTx.filter(t => t.type === 'saving_withdraw');
+
+      const sumInc = incomes.reduce((s, t) => s + t.amount, 0);
+      const sumExp = expenses.reduce((s, t) => s + t.amount, 0);
+      const sumSavMonth = savingsMonth.reduce((s, t) => s + t.amount, 0);
+      const sumWdrMonth = withdrawsMonth.reduce((s, t) => s + t.amount, 0);
+      const netMonthSavings = sumSavMonth - sumWdrMonth;
+      const bal = sumInc + sumWdrMonth - sumExp - sumSavMonth;
+
+      // Accumulated savings up to and including the selected month (carries over automatically!)
+      const totalAccumSavings = getAccumulatedSavings(month);
+
+      // Pending fixed expenses (not yet added this month)
+      const pendingFixed = recurring
+        .filter(r => !isRecurringAddedThisMonth(r.id, month))
+        .reduce((s, r) => s + r.amount, 0);
+
+      const availableReal = bal - pendingFixed;
+      const daysLeft = getDaysRemaining(month);
+      const dailyAllowance = availableReal > 0 ? availableReal / daysLeft : 0;
+
+      document.getElementById('incomeTotal').textContent = '+' + fmt(sumInc);
+      document.getElementById('expenseTotal').textContent = '-' + fmt(sumExp);
+      const balEl = document.getElementById('balanceTotal');
+      balEl.textContent = (bal < 0 ? '-' : '') + fmt(Math.abs(bal));
+      balEl.style.color = bal >= 0 ? 'var(--text)' : 'var(--expense)';
+
+      const availEl = document.getElementById('availableReal');
+      availEl.textContent = (availableReal < 0 ? '-' : '') + fmt(Math.abs(availableReal));
+      availEl.style.color = availableReal >= 0 ? 'var(--accent)' : 'var(--expense)';
+      document.getElementById('pendingFixedHint').textContent =
+        pendingFixed > 0 ? `Reservando ${fmt(pendingFixed)} en fijos pendientes` : 'Fijos del mes ya incluidos';
+
+      const dailyEl = document.getElementById('dailyAllowance');
+      dailyEl.textContent = fmt(dailyAllowance);
+      dailyEl.style.color = availableReal >= 0 ? 'var(--accent)' : 'var(--expense)';
+      document.getElementById('daysLeftHint').textContent = `Para ${daysLeft} ${daysLeft === 1 ? 'día restante' : 'días restantes'}`;
+
+      document.getElementById('totalSavings').textContent = (totalAccumSavings < 0 ? '-' : '') + fmt(Math.abs(totalAccumSavings));
+      const hintParts = [`Ahorrado: ${fmt(sumSavMonth)}`];
+      if (sumWdrMonth > 0) hintParts.push(`Retirado: -${fmt(sumWdrMonth)}`);
+      hintParts.push(`Neto: ${netMonthSavings >= 0 ? '+' : '-'}${fmt(Math.abs(netMonthSavings))}`);
+      document.getElementById('monthSavingsHint').textContent = hintParts.join(' · ');
+
+      // Filtered list (tipo + método)
+      const visible = monthTx.filter(t => {
+        const okType = currentFilter === 'all'
+          ? true
+          : (currentFilter === 'saving'
+            ? (t.type === 'saving' || t.type === 'saving_withdraw')
+            : t.type === currentFilter);
+        const okMethod = currentMethodFilter === 'all' ? true : (t.paymentMethod === currentMethodFilter);
+        return okType && okMethod;
+      }).sort((a, b) => b.date.localeCompare(a.date));
+
+      const listEl = document.getElementById('txList');
+      if (visible.length === 0) {
+        listEl.innerHTML = '<div class="empty">No hay movimientos registrados para este filtro.</div>';
+      } else {
+        listEl.innerHTML = visible.map(t => {
+          const cycleBadge = t.budgetMonth
+            ? `<span class="cycle-pill">Ciclo ${t.budgetMonth}</span>`
+            : '';
+          let prefix = '-';
+          if (t.type === 'income') prefix = '+';
+          else if (t.type === 'saving') prefix = '🐷 +';
+          else if (t.type === 'saving_withdraw') prefix = '↩️ −';
+          return `
+            <div class="tx-item">
+              <div class="tx-info">
+                <div class="tx-title">${t.note || t.category}</div>
+                <div class="tx-meta">
+                  <span>${t.category} · ${t.date}</span>
+                  <span class="method-pill">${formatMethod(t.paymentMethod)}</span>
+                  ${cycleBadge}
+                </div>
+              </div>
+              <div class="tx-right">
+                <div class="tx-amount ${t.type}">${prefix}${fmt(t.amount)}</div>
+                <button class="btn-del" onclick="deleteTx('${t.id}')" title="Eliminar">✕</button>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      renderSavingsHistory();
+      renderRecurring(month);
+      renderBudgets(expenses);
+      renderBreakdown('methodBreakdown', expenses, 'var(--accent)', t => formatMethod(t.paymentMethod));
+      renderBreakdown('expenseBreakdown', expenses, 'var(--expense)', t => t.category);
+      renderBreakdown('incomeBreakdown', incomes, 'var(--income)', t => t.category);
+    }
+
+    function downloadFile(content, filename, mime) {
+      const blob = new Blob([content], { type: mime });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function exportJSON() {
+      const payload = { transactions, budgets, recurring };
+      downloadFile(JSON.stringify(payload, null, 2), `respaldo-finanzas-${new Date().toISOString().slice(0,10)}.json`, 'application/json');
+      showToast('Respaldo .json exportado');
+    }
+
+    function importJSON(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = ev => {
+        try {
+          const data = JSON.parse(ev.target.result);
+          const importedTx = Array.isArray(data) ? data : (Array.isArray(data.transactions) ? data.transactions : []);
+          const ids = new Set(transactions.map(t => t.id));
+          let added = 0;
+          importedTx.forEach(item => {
+            if (item && item.amount && item.date && !ids.has(item.id)) {
+              transactions.push(item);
+              added++;
+            }
+          });
+          if (!Array.isArray(data) && data.budgets && typeof data.budgets === 'object') {
+            budgets = { ...budgets, ...data.budgets };
+            saveBudgets();
+          }
+          if (!Array.isArray(data) && Array.isArray(data.recurring)) {
+            const recIds = new Set(recurring.map(r => r.id));
+            data.recurring.forEach(r => {
+              if (r && r.name && r.amount && !recIds.has(r.id)) {
+                recurring.push(r);
+              }
+            });
+            saveRecurring();
+          }
+          save();
+          render();
+          showToast(`Importados ${added} movimientos`);
+        } catch {
+          alert('No se pudo leer el archivo JSON.');
+        }
+      };
+      reader.readAsText(file);
+      e.target.value = '';
+    }
+
+    function exportCSV() {
+      const header = 'Fecha,MesCiclo,Tipo,Categoria,MetodoPago,Descripcion,Monto\n';
+      const rows = transactions.map(t => {
+        const tipo = t.type === 'income' ? 'Ingreso'
+          : (t.type === 'saving' ? 'Ahorro'
+            : (t.type === 'saving_withdraw' ? 'Retiro de ahorro' : 'Egreso'));
+        const metodo = t.paymentMethod || 'No especificado';
+        const desc = (t.note || '').replace(/"/g, '""');
+        return `${t.date},${getEffectiveMonth(t)},${tipo},"${t.category}","${metodo}","${desc}",${t.amount.toFixed(2)}`;
+      }).join('\n');
+      downloadFile('\uFEFF' + header + rows, `finanzas-${new Date().toISOString().slice(0,10)}.csv`, 'text/csv;charset=utf-8;');
+      showToast('Archivo CSV exportado');
+    }
+
+    function clearAll() {
+      if (!confirm('¿Seguro que deseas borrar TODOS los movimientos, ahorros, gastos fijos y presupuestos?')) return;
+      transactions = [];
+      budgets = {};
+      recurring = [];
+      save();
+      saveBudgets();
+      saveRecurring();
+      render();
+      showToast('Datos borrados');
+    }
+
+    setType('expense');
+    render();
+
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      });
+    }
+  </script>
+</body>
+</html>
